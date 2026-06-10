@@ -1,0 +1,133 @@
+================================================================================
+            2D GRAPHICS EDITOR PROJECT - PROMPTS & DEVELOPER RESPONSES
+================================================================================
+
+This document contains a structured set of prompts and developer responses representing 
+the design, implementation, algorithm choices, and deployment of the C-based 2D Graphics Editor.
+
+--------------------------------------------------------------------------------
+PROMPT 1: PROJECT SPECIFICATION & DESIGN
+--------------------------------------------------------------------------------
+Design and implement a menu-driven 2D Graphics Editor in C. The application should 
+use a 2D character array (60x20) as a canvas. The canvas should be initialized with 
+underscores ('_'), and shapes should be drawn using asterisks ('*'). 
+
+The editor should support:
+1. Adding new shapes (lines, rectangles, circles, triangles).
+2. Deleting shapes from the canvas by a unique shape ID.
+3. Modifying existing shapes dynamically.
+4. Displaying the canvas with coordinate rules for coordinates reference.
+
+Provide a clean, modular source architecture.
+
+--------------------------------------------------------------------------------
+RESPONSE 1: ARCHITECTURE IMPLEMENTATION
+--------------------------------------------------------------------------------
+I have implemented the application in standard modular C. The structure is separated 
+into 4 core modules:
+
+* types.h:
+  Defines the geometric data structures (Line, Rectangle, Circle, Triangle), the 
+  unified Shape struct containing a unique ID and shape union type, and global 
+  configuration parameters.
+  
+* canvas.h & canvas.c:
+  Declares and defines the 2D grid operations. It manages canvas drawing, coordinate 
+  grid printing (top/bottom/side headers), and shape rasterization.
+
+* editor.h & editor.c:
+  Implements the shape database (array of shapes). It manages index shifting for 
+  shape deletion, lookup functions to retrieve shapes by ID, and shape updates.
+
+* main.c:
+  Handles the execution state, terminal screen updates, user menus, and safe numeric 
+  console input validation to prevent runtime loops.
+
+--------------------------------------------------------------------------------
+PROMPT 2: RASTERIZATION ALGORITHMS
+--------------------------------------------------------------------------------
+Why did you choose Bresenham's line algorithm and the Midpoint circle algorithm 
+for drawing shapes on a character-based text grid? How do they work in this project?
+
+--------------------------------------------------------------------------------
+RESPONSE 2: ALGORITHMIC SELECTION AND RASTERIZATION
+--------------------------------------------------------------------------------
+Since a terminal text console consists of discrete character cells, drawing shapes 
+requires converting continuous mathematical coordinates to discrete points (rasterization).
+
+1. Bresenham's Line Algorithm:
+   Traditional line equations require floating-point division (y = mx + c), which is 
+   computationally expensive and causes rounding issues on integer grids. Bresenham's 
+   uses an incremental integer decision variable to determine if the next coordinate 
+   should step in one axis or both. This guarantees precision and runs fast.
+
+2. Midpoint Circle Algorithm:
+   Similarly, circles are drawn by evaluating the midpoint between possible coordinates. 
+   By calculating coordinates for only one octant (1/8th of the circle), we mirror the 
+   points across all 8 octants using symmetry, keeping computations minimal.
+
+--------------------------------------------------------------------------------
+PROMPT 3: DYNAMIC CANVAS REPAINTING
+--------------------------------------------------------------------------------
+When a shape is modified or deleted, how does the program update the canvas 
+without leaving behind fragments of the old shape or disrupting other active shapes?
+
+--------------------------------------------------------------------------------
+RESPONSE 3: THE CLEAR-AND-REDRAW PIPELINE
+--------------------------------------------------------------------------------
+To prevent visual clutter or remnants of deleted/modified shapes, the canvas uses a 
+"clear-and-redraw" pipeline:
+
+1. Canvas Cleared: The 2D array is reset, filling every cell with the default '_' 
+   character.
+2. Shape Database Traversal: The program iterates through the active shape list 
+   stored in memory (an array of Shape structs).
+3. Shape Redrawing: For every active shape, the drawing function draws the asterisks 
+   ('*') at the shape's current coordinates.
+4. Render: The compiled grid is printed to the standard output.
+
+This decouples the shapes' mathematical data from the visual grid, allowing instant, 
+side-effect-free updates.
+
+--------------------------------------------------------------------------------
+PROMPT 4: USER INPUT SECURITY AND VALIDATION
+--------------------------------------------------------------------------------
+How do we handle menu choices and coordinate inputs in C to prevent infinite loops 
+or crashes if the user enters letters or invalid inputs?
+
+--------------------------------------------------------------------------------
+RESPONSE 4: STDIN BUFFER VALIDATION
+--------------------------------------------------------------------------------
+Using standard `scanf` directly can result in infinite loops if input types do not 
+match (e.g., entering letters for an integer variable). To fix this, a safe parsing 
+helper function (`get_integer`) was written:
+
+1. Buffer Intake: Read inputs as strings using `fgets` to prevent buffer overflow.
+2. String Parsing: Extract integer values from the string using `sscanf`.
+3. Range Checking: Verify that the integer falls within the minimum and maximum limits 
+   (e.g., within 0 to WIDTH - 1 for coordinates).
+4. Error Loop: If parsing fails or the input is out of bounds, clean the screen, display 
+   an error message, and prompt the user again.
+
+--------------------------------------------------------------------------------
+PROMPT 5: COMPILATION & GIT WORKFLOW
+--------------------------------------------------------------------------------
+How can I compile this project using GCC, run it in the terminal, and push the 
+final codebase to my GitHub repository?
+
+--------------------------------------------------------------------------------
+RESPONSE 5: COMMAND BUILD AND PUSH PIPELINE
+--------------------------------------------------------------------------------
+1. To compile the program using GCC:
+   gcc -Wall -Wextra main.c canvas.c editor.c -o graphics_editor.exe
+
+2. To run the executable:
+   .\graphics_editor.exe
+
+3. To initialize Git and push to GitHub:
+   git init
+   git add .
+   git commit -m "Initialize modular 2D Graphics Editor in C"
+   git remote add origin https://github.com/ramyaa727-cmyk/acp_mini_project.git
+   git branch -M main
+   git push -u origin main
